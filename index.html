@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en" ng-app="movieBookingApp">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>CineVault — Movie Booking</title>
+  <link rel="stylesheet" href="style.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+  <script src="https://ajax.googleapis.com/ajax/libs/angularjs/1.8.2/angular.min.js"></script>
+</head>
+<body ng-controller="MainCtrl">
+
+  <!-- ── NAVBAR ── -->
+  <nav class="navbar">
+    <div class="logo" ng-click="goTo('home')">CINE<span>VAULT</span></div>
+    <div class="nav-links">
+      <a ng-click="goTo('home')"   ng-class="{active: page==='home'}">Movies</a>
+      <a ng-click="goTo('booking')" ng-class="{active: page==='booking'}" ng-show="selectedMovie">Book</a>
+      <a ng-click="goTo('confirm')" ng-class="{active: page==='confirm'}" ng-show="bookingDone">My Ticket</a>
+    </div>
+    <div class="cart-badge" ng-click="goTo('confirm')" ng-show="bookingDone">
+      🎟 <span>1</span>
+    </div>
+  </nav>
+
+  <!-- ══════════════════════════════
+       PAGE 1 — HOME / MOVIE LISTING
+  ══════════════════════════════ -->
+  <div class="page" ng-show="page === 'home'">
+    <div class="hero">
+      <p class="hero-sub">NOW SHOWING</p>
+      <h1 class="hero-title">What will you<br/><em>watch tonight?</em></h1>
+    </div>
+
+    <!-- Search & Filter -->
+    <div class="filters">
+      <input class="search-box" type="text" ng-model="searchQuery" placeholder="🔍  Search movies…"/>
+      <div class="genre-pills">
+        <button class="pill" ng-class="{active: genreFilter===''}"        ng-click="genreFilter=''">All</button>
+        <button class="pill" ng-class="{active: genreFilter==='Action'}"  ng-click="genreFilter='Action'">Action</button>
+        <button class="pill" ng-class="{active: genreFilter==='Sci-Fi'}"  ng-click="genreFilter='Sci-Fi'">Sci-Fi</button>
+        <button class="pill" ng-class="{active: genreFilter==='Drama'}"   ng-click="genreFilter='Drama'">Drama</button>
+        <button class="pill" ng-class="{active: genreFilter==='Horror'}"  ng-click="genreFilter='Horror'">Horror</button>
+        <button class="pill" ng-class="{active: genreFilter==='Comedy'}"  ng-click="genreFilter='Comedy'">Comedy</button>
+      </div>
+    </div>
+
+    <!-- Movie Grid -->
+    <div class="movie-grid">
+      <div class="movie-card"
+           ng-repeat="m in movies | filter:searchQuery | filter:{genre: genreFilter}"
+           ng-click="selectMovie(m)">
+        <div class="card-poster" ng-style="{'background': m.color}">
+          <span class="movie-icon">{{m.icon}}</span>
+          <div class="card-rating">★ {{m.rating}}</div>
+          <div class="card-overlay">
+            <button class="btn-book-now">Book Now</button>
+          </div>
+        </div>
+        <div class="card-info">
+          <h3>{{m.title}}</h3>
+          <div class="card-meta">
+            <span class="genre-tag">{{m.genre}}</span>
+            <span class="duration">⏱ {{m.duration}}</span>
+          </div>
+          <p class="card-desc">{{m.desc}}</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="no-results" ng-show="(movies | filter:searchQuery | filter:{genre: genreFilter}).length === 0">
+      <p>😕 No movies found. Try a different search.</p>
+    </div>
+  </div>
+
+
+  <!-- ══════════════════════════════
+       PAGE 2 — BOOKING
+  ══════════════════════════════ -->
+  <div class="page booking-page" ng-show="page === 'booking'">
+    <div class="back-btn" ng-click="goTo('home')">← Back to Movies</div>
+
+    <div class="booking-layout">
+      <!-- Left: Movie info -->
+      <div class="booking-movie-info">
+        <div class="big-poster" ng-style="{'background': selectedMovie.color}">
+          <span class="big-icon">{{selectedMovie.icon}}</span>
+        </div>
+        <h2>{{selectedMovie.title}}</h2>
+        <div class="info-row"><span class="label">Genre</span><span>{{selectedMovie.genre}}</span></div>
+        <div class="info-row"><span class="label">Duration</span><span>{{selectedMovie.duration}}</span></div>
+        <div class="info-row"><span class="label">Rating</span><span>★ {{selectedMovie.rating}}</span></div>
+        <div class="info-row"><span class="label">Price/Seat</span><span class="price-tag">₹{{selectedMovie.price}}</span></div>
+      </div>
+
+      <!-- Right: Form -->
+      <div class="booking-form">
+        <h2 class="form-title">Reserve Your Seats</h2>
+
+        <!-- Date -->
+        <div class="form-group">
+          <label>Select Date</label>
+          <div class="date-pills">
+            <button class="pill" ng-repeat="d in dates"
+                    ng-class="{active: booking.date===d}"
+                    ng-click="booking.date=d">{{d}}</button>
+          </div>
+        </div>
+
+        <!-- Showtime -->
+        <div class="form-group">
+          <label>Select Showtime</label>
+          <div class="time-pills">
+            <button class="pill" ng-repeat="t in showtimes"
+                    ng-class="{active: booking.time===t}"
+                    ng-click="booking.time=t">{{t}}</button>
+          </div>
+        </div>
+
+        <!-- Seat Selection -->
+        <div class="form-group">
+          <label>Select Seats <span class="seat-count">({{booking.seats.length}} selected)</span></label>
+          <div class="seat-screen">SCREEN</div>
+          <div class="seat-grid">
+            <div class="seat"
+                 ng-repeat="s in allSeats"
+                 ng-class="{selected: isSeatSelected(s), booked: isBooked(s)}"
+                 ng-click="toggleSeat(s)"
+                 title="{{s}}">{{s}}</div>
+          </div>
+          <div class="seat-legend">
+            <span><span class="leg-box"></span> Available</span>
+            <span><span class="leg-box selected"></span> Selected</span>
+            <span><span class="leg-box booked"></span> Booked</span>
+          </div>
+        </div>
+
+        <!-- Name & Phone -->
+        <div class="form-row">
+          <div class="form-group half">
+            <label>Your Name</label>
+            <input type="text" ng-model="booking.name" placeholder="Full name"/>
+          </div>
+          <div class="form-group half">
+            <label>Phone Number</label>
+            <input type="text" ng-model="booking.phone" placeholder="+91 XXXXX XXXXX"/>
+          </div>
+        </div>
+
+        <!-- Total -->
+        <div class="total-bar">
+          <span>Total Amount</span>
+          <span class="total-amount">₹{{booking.seats.length * selectedMovie.price}}</span>
+        </div>
+
+        <div class="form-error" ng-show="formError">{{formError}}</div>
+        <button class="btn-confirm" ng-click="confirmBooking()">Confirm Booking 🎬</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ══════════════════════════════
+       PAGE 3 — CONFIRMATION TICKET
+  ══════════════════════════════ -->
+  <div class="page confirm-page" ng-show="page === 'confirm'">
+    <div class="back-btn" ng-click="goTo('home')">← Browse More Movies</div>
+    <div class="ticket-wrapper">
+      <div class="ticket-top">
+        <div class="ticket-logo">CINEVAULT</div>
+        <div class="ticket-success">✓ Booking Confirmed!</div>
+        <div class="ticket-poster" ng-style="{'background': confirmedBooking.movie.color}">
+          <span>{{confirmedBooking.movie.icon}}</span>
+        </div>
+        <h2 class="ticket-movie">{{confirmedBooking.movie.title}}</h2>
+        <p class="ticket-genre">{{confirmedBooking.movie.genre}} • {{confirmedBooking.movie.duration}}</p>
+      </div>
+
+      <div class="ticket-divider">
+        <div class="notch left"></div>
+        <div class="dashes"></div>
+        <div class="notch right"></div>
+      </div>
+
+      <div class="ticket-bottom">
+        <div class="ticket-detail">
+          <span class="tl">NAME</span>
+          <span class="tv">{{confirmedBooking.name}}</span>
+        </div>
+        <div class="ticket-detail">
+          <span class="tl">DATE</span>
+          <span class="tv">{{confirmedBooking.date}}</span>
+        </div>
+        <div class="ticket-detail">
+          <span class="tl">SHOWTIME</span>
+          <span class="tv">{{confirmedBooking.time}}</span>
+        </div>
+        <div class="ticket-detail">
+          <span class="tl">SEATS</span>
+          <span class="tv seats-list">{{confirmedBooking.seats.join(', ')}}</span>
+        </div>
+        <div class="ticket-detail">
+          <span class="tl">TOTAL PAID</span>
+          <span class="tv highlight">₹{{confirmedBooking.total}}</span>
+        </div>
+        <div class="ticket-detail">
+          <span class="tl">BOOKING ID</span>
+          <span class="tv mono">{{confirmedBooking.id}}</span>
+        </div>
+
+        <div class="barcode">
+          <div class="bar" ng-repeat="b in barcodeBars" ng-style="{'width': b + 'px'}"></div>
+        </div>
+      </div>
+    </div>
+
+    <button class="btn-new" ng-click="newBooking()">Book Another Movie</button>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
